@@ -2,7 +2,7 @@ import { useState, useEffect, lazy, Suspense } from 'react';
 import {
   saveCfg as saveCfgFb, addReg as addRegFb, deleteReg as deleteRegFb,
   updateReg as updateRegFb, onRegsSnapshot, onCfgSnapshot,
-  onAgendamientosSnapshot, fbOnAuthChanged,
+  onAgendamientosSnapshot, fbOnAuthChanged, decrementGiftClaim,
 } from './lib/firebase';
 import Landing from './components/Landing';
 import GuestForm from './components/GuestForm';
@@ -82,7 +82,11 @@ export default function App() {
     return await addRegFb(reg);
   };
 
-  const deleteReg = async (id: string) => { await deleteRegFb(id); };
+  const deleteReg = async (id: string) => {
+    const reg = regs.find(r => r.id === id);
+    await deleteRegFb(id);
+    if (reg?.regalo) decrementGiftClaim(reg.regalo).catch(() => {});
+  };
 
   const updateReg = async (r: Registration) => {
     const { id, ...data } = r;

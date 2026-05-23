@@ -2,7 +2,7 @@ import { initializeApp } from 'firebase/app';
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
   doc, setDoc, getDoc, collection,
-  addDoc, getDocs, deleteDoc, updateDoc, onSnapshot,
+  addDoc, getDocs, deleteDoc, updateDoc, onSnapshot, runTransaction,
 } from 'firebase/firestore';
 import {
   getAuth, signInWithEmailAndPassword, signOut,
@@ -67,6 +67,35 @@ export async function addReg(reg: Omit<Registration, 'id'>): Promise<Registratio
 
 export async function deleteReg(id: string): Promise<void> {
   await deleteDoc(doc(db, 'registros', id));
+}
+
+export async function addRegClaimingGift(
+  reg: Omit<Registration, 'id'>,
+  giftId: string,
+  giftQty: number,
+): Promise<Registration> {
+  const newRef = doc(collection(db, 'registros'));
+  const claimRef = doc(db, 'gift_claims', giftId);
+
+  await runTransaction(db, async tx => {
+    const snap = await tx.get(claimRef);
+    const claimed: number = snap.exists() ? ((snap.data().claimed as number) ?? 0) : 0;
+    if (claimed >= giftQty) throw new Error('regalo-agotado');
+    tx.set(claimRef, { claimed: claimed + 1 }, { merge: true });
+    tx.set(newRef, reg);
+  });
+
+  return { id: newRef.id, ...reg };
+}
+
+export async function decrementGiftClaim(giftId: string): Promise<void> {
+  const claimRef = doc(db, 'gift_claims', giftId);
+  await runTransaction(db, async tx => {
+    const snap = await tx.get(claimRef);
+    if (!snap.exists()) return;
+    const claimed: number = (snap.data().claimed as number) ?? 0;
+    tx.set(claimRef, { claimed: Math.max(0, claimed - 1) }, { merge: true });
+  });
 }
 
 export async function updateReg(id: string, data: Partial<Registration>): Promise<void> {

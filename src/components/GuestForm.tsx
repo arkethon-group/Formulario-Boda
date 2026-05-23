@@ -3,6 +3,7 @@ import Dropdown from './Dropdown';
 import ConfirmScreen from './ConfirmScreen';
 import RespuestasModal from './RespuestasModal';
 import { sendConfirmEmail } from '../lib/email';
+import { addRegClaimingGift } from '../lib/firebase';
 import { validateName, validateEmail } from '../lib/sanitize';
 import { inp, lbl } from '../lib/styles';
 import type { Config, Registration, GiftCounts } from '../lib/types';
@@ -73,14 +74,25 @@ export default function GuestForm({ cfg, giftCounts, addReg, regs }: Props) {
     };
 
     try {
-      const saved = await addReg(reg);
+      let saved: Registration;
+      if (showGift && regalo && go) {
+        saved = await addRegClaimingGift(reg, regalo, go.qty);
+      } else {
+        saved = await addReg(reg);
+      }
       if (cfg.ejPublicKey && cfg.ejServiceId && cfg.ejTemplateId) {
         sendConfirmEmail(reg as Registration, cfg).catch(() => {});
       }
       setDoneReg(saved);
     } catch (e) {
-      console.error('Error al guardar registro:', e);
-      setSendErr('Hubo un error al enviar. Por favor intenta de nuevo.');
+      if (e instanceof Error && e.message === 'regalo-agotado') {
+        setSendErr('Ese regalo ya fue escogido por alguien más. Por favor elige otro.');
+        setShowConfirm(false);
+        setRegalo('');
+      } else {
+        console.error('Error al guardar registro:', e);
+        setSendErr('Hubo un error al enviar. Por favor intenta de nuevo.');
+      }
     } finally {
       setSending(false);
     }
