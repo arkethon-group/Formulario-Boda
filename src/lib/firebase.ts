@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase/app';
 import {
-  initializeFirestore, persistentLocalCache,
+  initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
   doc, setDoc, getDoc, collection,
   addDoc, getDocs, deleteDoc, updateDoc, onSnapshot,
 } from 'firebase/firestore';
@@ -21,7 +21,7 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
-export const db = initializeFirestore(app, { localCache: persistentLocalCache() });
+export const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
 export const auth = getAuth(app);
 
 export async function getCfg(defaultCfg: Config): Promise<Config> {
