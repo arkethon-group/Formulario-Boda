@@ -28,6 +28,7 @@ export default function GuestForm({ cfg, giftCounts, addReg, regs }: Props) {
   const [sending, setSending] = useState(false);
   const [sendErr, setSendErr] = useState('');
   const [showResp, setShowResp] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const [lastSubmit, setLastSubmit] = useState(0);
 
   const showGift = cfg.tipoRegalo.find(t => t.id === tipo)?.showGift;
@@ -125,7 +126,7 @@ export default function GuestForm({ cfg, giftCounts, addReg, regs }: Props) {
             </div>
           )}
           {sendErr && <p style={{ color: '#E55B5B', fontSize: 13, fontFamily: 'Plus Jakarta Sans,sans-serif', fontWeight: 600, textAlign: 'center', padding: '10px 0' }}>{sendErr}</p>}
-          <button onClick={submit} disabled={!canSend || sending} style={{ background: canSend ? `linear-gradient(135deg, ${pc}, ${cfg.accentColor})` : '#EDE9F8', color: canSend ? (cfg.formBtnTextColor ?? '#FFF') : '#C4BEDB', border: 'none', padding: '17px 24px', borderRadius: 14, width: '100%', fontFamily: 'Plus Jakarta Sans,sans-serif', fontSize: 16, fontWeight: 800, cursor: canSend ? 'pointer' : 'not-allowed', marginTop: 4, boxShadow: canSend ? `0 6px 20px ${pc}35` : 'none' }}>
+          <button onClick={() => { if (canSend && !sending) setShowConfirm(true); }} disabled={!canSend || sending} style={{ background: canSend ? `linear-gradient(135deg, ${pc}, ${cfg.accentColor})` : '#EDE9F8', color: canSend ? (cfg.formBtnTextColor ?? '#FFF') : '#C4BEDB', border: 'none', padding: '17px 24px', borderRadius: 14, width: '100%', fontFamily: 'Plus Jakarta Sans,sans-serif', fontSize: 16, fontWeight: 800, cursor: canSend ? 'pointer' : 'not-allowed', marginTop: 4, boxShadow: canSend ? `0 6px 20px ${pc}35` : 'none' }}>
             {sending ? 'Enviando...' : 'Enviar Registro'}
           </button>
           <button onClick={() => setShowResp(true)} style={{ background: 'transparent', border: '1.5px solid #E4DFF5', color: '#8880AA', padding: 11, borderRadius: 12, fontFamily: 'Plus Jakarta Sans,sans-serif', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
@@ -134,6 +135,46 @@ export default function GuestForm({ cfg, giftCounts, addReg, regs }: Props) {
         </div>
       </div>
       {showResp && <RespuestasModal regs={regs} cfg={cfg} onClose={() => setShowResp(false)} />}
+
+      {showConfirm && (() => {
+        const ao = cfg.asistira.find(a => a.id === asistira);
+        const to = cfg.tipoRegalo.find(t => t.id === tipo);
+        const go = cfg.gifts.find(g => g.id === regalo);
+        const rows = [
+          { label: 'Nombre', value: nombre.trim() },
+          { label: 'Correo', value: email.trim() },
+          { label: '¿Asistirá?', value: ao?.label ?? '—', color: ao?.color },
+          { label: 'Tipo de regalo', value: to?.label ?? '—', color: to?.color },
+          ...(showGift && go ? [{ label: 'Regalo escogido', value: go.name }] : []),
+        ];
+        return (
+          <div onClick={() => setShowConfirm(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(26,21,53,.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: 20, animation: 'fadeIn .18s ease' }}>
+            <div onClick={e => e.stopPropagation()} style={{ background: cfg.cardBg, borderRadius: 24, padding: '32px 28px', maxWidth: 420, width: '100%', boxShadow: '0 24px 64px rgba(0,0,0,.28)', animation: 'scaleIn .22s cubic-bezier(.22,.68,0,1.2)' }}>
+              <div style={{ textAlign: 'center', marginBottom: 22 }}>
+                <div style={{ fontSize: 38, marginBottom: 10 }}>📋</div>
+                <h2 style={{ fontFamily: "'Fraunces',Georgia,serif", fontSize: 22, fontWeight: 700, color: cfg.formTitleColor ?? '#1A1535', marginBottom: 6 }}>¿Confirmas tu registro?</h2>
+                <p style={{ fontFamily: 'Plus Jakarta Sans,sans-serif', fontSize: 13, color: cfg.formSubtitleColor ?? '#8880AA' }}>Revisa tus datos antes de enviar</p>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 26 }}>
+                {rows.map(row => (
+                  <div key={row.label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 14px', background: '#F8F6FF', borderRadius: 12, gap: 12 }}>
+                    <span style={{ fontFamily: 'Plus Jakarta Sans,sans-serif', fontSize: 12, fontWeight: 700, color: '#9B96B8', textTransform: 'uppercase', letterSpacing: '.05em', flexShrink: 0 }}>{row.label}</span>
+                    <span style={{ fontFamily: 'Plus Jakarta Sans,sans-serif', fontSize: 14, fontWeight: 800, color: row.color ?? (cfg.formInputColor ?? '#1A1535'), textAlign: 'right' }}>{row.value}</span>
+                  </div>
+                ))}
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <button onClick={() => { setShowConfirm(false); submit(); }} style={{ background: `linear-gradient(135deg, ${pc}, ${cfg.accentColor})`, color: cfg.formBtnTextColor ?? '#FFF', border: 'none', padding: '16px 24px', borderRadius: 14, width: '100%', fontFamily: 'Plus Jakarta Sans,sans-serif', fontSize: 16, fontWeight: 800, cursor: 'pointer', boxShadow: `0 6px 20px ${pc}35` }}>
+                  ✓ Sí, confirmar
+                </button>
+                <button onClick={() => setShowConfirm(false)} style={{ background: 'transparent', border: `1.5px solid ${cfg.formBorderColor ?? '#E4DFF5'}`, color: '#8880AA', padding: '14px 24px', borderRadius: 14, width: '100%', fontFamily: 'Plus Jakarta Sans,sans-serif', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>
+                  Volver al formulario
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
