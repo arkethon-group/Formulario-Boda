@@ -55,12 +55,8 @@ export async function getRegs(): Promise<Registration[]> {
 export async function addReg(reg: Omit<Registration, 'id'>): Promise<Registration> {
   const newRef = doc(collection(db, 'registros'));
   const id = newRef.id;
-  const write = setDoc(newRef, reg).then(() => ({ id, ...reg } as Registration));
-  // Resolve optimistically after 8s — Firestore queues the write regardless
-  const optimistic = new Promise<Registration>(resolve =>
-    setTimeout(() => resolve({ id, ...reg } as Registration), 8000)
-  );
-  return Promise.race([write, optimistic]);
+  setDoc(newRef, reg).catch(e => console.error('[addReg]', e));
+  return { id, ...reg };
 }
 
 export async function deleteReg(id: string): Promise<void> {
