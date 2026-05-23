@@ -55,7 +55,13 @@ export async function getRegs(): Promise<Registration[]> {
 export async function addReg(reg: Omit<Registration, 'id'>): Promise<Registration> {
   const newRef = doc(collection(db, 'registros'));
   const id = newRef.id;
-  setDoc(newRef, reg).catch(e => console.error('[addReg]', e));
+  // With offline persistence the local IndexedDB write resolves in <100ms.
+  // The 4s timeout guards against persistence fallback (memory-only mode),
+  // while still letting the write continue and sync in background.
+  await Promise.race([
+    setDoc(newRef, reg),
+    new Promise<void>(resolve => setTimeout(resolve, 4000)),
+  ]).catch(e => console.error('[addReg]', e));
   return { id, ...reg };
 }
 
