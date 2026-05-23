@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import {
   getCfg, saveCfg as saveCfgFb, addReg as addRegFb, deleteReg as deleteRegFb,
   updateReg as updateRegFb, onRegsSnapshot, onCfgSnapshot,
@@ -6,8 +6,8 @@ import {
 } from './lib/firebase';
 import Landing from './components/Landing';
 import GuestForm from './components/GuestForm';
-import AdminLogin from './components/AdminLogin';
-import AdminPanel from './components/AdminPanel';
+const AdminLogin = lazy(() => import('./components/AdminLogin'));
+const AdminPanel = lazy(() => import('./components/AdminPanel'));
 import { DEF_CFG, mkId } from './lib/constants';
 import type { Config, Registration, Agendamiento, GiftCounts } from './lib/types';
 
@@ -114,7 +114,9 @@ export default function App() {
   const giftCounts: GiftCounts = {};
   regs.forEach(r => { if (r.regalo) giftCounts[r.regalo] = (giftCounts[r.regalo] || 0) + 1; });
 
-  if (view === 'admin' && !authed) return <AdminLogin cfg={cfg} nav={nav} />;
+  const fallback = <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', fontFamily: 'Plus Jakarta Sans,sans-serif', color: '#8880AA', background: '#FAF8FF' }}><p>Cargando...</p></div>;
+
+  if (view === 'admin' && !authed) return <Suspense fallback={fallback}><AdminLogin cfg={cfg} nav={nav} /></Suspense>;
 
   return (
     <>
@@ -122,7 +124,9 @@ export default function App() {
       {view === 'landing' && <Landing cfg={cfg} nav={nav} regs={regs} />}
       {view === 'form' && <GuestForm cfg={cfg} giftCounts={giftCounts} addReg={addReg} regs={regs} />}
       {view === 'admin' && authed && (
-        <AdminPanel cfg={cfg} regs={regs} giftCounts={giftCounts} saveCfg={saveCfg} nav={nav} deleteReg={deleteReg} updateReg={updateReg} agendamientos={agendamientos} />
+        <Suspense fallback={fallback}>
+          <AdminPanel cfg={cfg} regs={regs} giftCounts={giftCounts} saveCfg={saveCfg} nav={nav} deleteReg={deleteReg} updateReg={updateReg} agendamientos={agendamientos} />
+        </Suspense>
       )}
     </>
   );

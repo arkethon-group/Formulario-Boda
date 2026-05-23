@@ -5,5 +5,13 @@ export default defineConfig({
   plugins: [react()],
   build: {
     target: 'es2020',
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'firebase': ['firebase/app', 'firebase/firestore', 'firebase/auth'],
+          'react-vendor': ['react', 'react-dom'],
+        },
+      },
+    },
   },
 });
