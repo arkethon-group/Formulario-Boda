@@ -1,6 +1,7 @@
 import { initializeApp } from 'firebase/app';
 import {
-  getFirestore, doc, setDoc, getDoc, collection,
+  initializeFirestore, persistentLocalCache,
+  doc, setDoc, getDoc, collection,
   addDoc, getDocs, deleteDoc, updateDoc, onSnapshot,
 } from 'firebase/firestore';
 import {
@@ -20,7 +21,7 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app);
+export const db = initializeFirestore(app, { localCache: persistentLocalCache() });
 export const auth = getAuth(app);
 
 export async function getCfg(defaultCfg: Config): Promise<Config> {
@@ -65,15 +66,19 @@ export async function updateReg(id: string, data: Partial<Registration>): Promis
 }
 
 export function onRegsSnapshot(cb: (regs: Registration[]) => void) {
-  return onSnapshot(collection(db, 'registros'), snap => {
-    cb(snap.docs.map(d => ({ id: d.id, ...d.data() } as Registration)));
-  });
+  return onSnapshot(
+    collection(db, 'registros'),
+    snap => { cb(snap.docs.map(d => ({ id: d.id, ...d.data() } as Registration))); },
+    err => { console.error('[onRegsSnapshot]', err.code, err.message); },
+  );
 }
 
 export function onCfgSnapshot(cb: (cfg: Config) => void) {
-  return onSnapshot(doc(db, 'rsvp', 'config'), snap => {
-    if (snap.exists()) cb(snap.data() as Config);
-  });
+  return onSnapshot(
+    doc(db, 'rsvp', 'config'),
+    snap => { if (snap.exists()) cb(snap.data() as Config); },
+    err => { console.error('[onCfgSnapshot]', err.code, err.message); },
+  );
 }
 
 export async function getAgendamientos(): Promise<Agendamiento[]> {
@@ -97,9 +102,11 @@ export async function updateAgendamiento(id: string, data: Partial<Agendamiento>
 }
 
 export function onAgendamientosSnapshot(cb: (ags: Agendamiento[]) => void) {
-  return onSnapshot(collection(db, 'agendamientos'), snap => {
-    cb(snap.docs.map(d => ({ id: d.id, ...d.data() } as Agendamiento)));
-  });
+  return onSnapshot(
+    collection(db, 'agendamientos'),
+    snap => { cb(snap.docs.map(d => ({ id: d.id, ...d.data() } as Agendamiento))); },
+    err => { console.error('[onAgendamientosSnapshot]', err.code, err.message); },
+  );
 }
 
 export async function fbSignIn(email: string, password: string) {
