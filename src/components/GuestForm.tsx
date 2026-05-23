@@ -26,6 +26,7 @@ export default function GuestForm({ cfg, giftCounts, addReg, regs }: Props) {
   const [regalo, setRegalo] = useState('');
   const [doneReg, setDoneReg] = useState<Registration | null>(null);
   const [sending, setSending] = useState(false);
+  const [sendErr, setSendErr] = useState('');
   const [showResp, setShowResp] = useState(false);
   const [lastSubmit, setLastSubmit] = useState(0);
 
@@ -70,12 +71,18 @@ export default function GuestForm({ cfg, giftCounts, addReg, regs }: Props) {
       ts: new Date().toISOString(),
     };
 
-    const saved = await addReg(reg);
-    if (cfg.ejPublicKey && cfg.ejServiceId && cfg.ejTemplateId) {
-      try { await sendConfirmEmail(reg as Registration, cfg); } catch { /* silent */ }
+    try {
+      const saved = await addReg(reg);
+      if (cfg.ejPublicKey && cfg.ejServiceId && cfg.ejTemplateId) {
+        try { await sendConfirmEmail(reg as Registration, cfg); } catch { /* silent */ }
+      }
+      setDoneReg(saved);
+    } catch (e) {
+      console.error('Error al guardar registro:', e);
+      setSendErr('Hubo un error al enviar. Por favor intenta de nuevo.');
+    } finally {
+      setSending(false);
     }
-    setSending(false);
-    setDoneReg(saved);
   };
 
   if (doneReg) return (
@@ -117,6 +124,7 @@ export default function GuestForm({ cfg, giftCounts, addReg, regs }: Props) {
               <Dropdown options={giftOpts} value={regalo} onChange={setRegalo} primaryColor={pc} showQty />
             </div>
           )}
+          {sendErr && <p style={{ color: '#E55B5B', fontSize: 13, fontFamily: 'Plus Jakarta Sans,sans-serif', fontWeight: 600, textAlign: 'center', padding: '10px 0' }}>{sendErr}</p>}
           <button onClick={submit} disabled={!canSend || sending} style={{ background: canSend ? `linear-gradient(135deg, ${pc}, ${cfg.accentColor})` : '#EDE9F8', color: canSend ? (cfg.formBtnTextColor ?? '#FFF') : '#C4BEDB', border: 'none', padding: '17px 24px', borderRadius: 14, width: '100%', fontFamily: 'Plus Jakarta Sans,sans-serif', fontSize: 16, fontWeight: 800, cursor: canSend ? 'pointer' : 'not-allowed', marginTop: 4, boxShadow: canSend ? `0 6px 20px ${pc}35` : 'none' }}>
             {sending ? 'Enviando...' : 'Enviar Registro'}
           </button>
