@@ -74,7 +74,7 @@ export default function GuestForm({ cfg, giftCounts, addReg, regs }: Props) {
     try {
       const saved = await addReg(reg);
       if (cfg.ejPublicKey && cfg.ejServiceId && cfg.ejTemplateId) {
-        try { await sendConfirmEmail(reg as Registration, cfg); } catch { /* silent */ }
+        sendConfirmEmail(reg as Registration, cfg).catch(() => {});
       }
       setDoneReg(saved);
     } catch (e) {
