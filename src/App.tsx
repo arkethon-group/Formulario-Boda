@@ -1,6 +1,6 @@
 import { useState, useEffect, lazy, Suspense } from 'react';
 import {
-  getCfg, saveCfg as saveCfgFb, addReg as addRegFb, deleteReg as deleteRegFb,
+  saveCfg as saveCfgFb, addReg as addRegFb, deleteReg as deleteRegFb,
   updateReg as updateRegFb, onRegsSnapshot, onCfgSnapshot,
   onAgendamientosSnapshot, fbOnAuthChanged,
 } from './lib/firebase';
@@ -11,44 +11,38 @@ const AdminPanel = lazy(() => import('./components/AdminPanel'));
 import { DEF_CFG, mkId } from './lib/constants';
 import type { Config, Registration, Agendamiento, GiftCounts } from './lib/types';
 
+function migrateCfg(raw: Config): Config {
+  const c: Config = { ...DEF_CFG, ...raw };
+  if (!c.confirmMsgNo) {
+    c.confirmMsgNo = '{{Nombre}}, Muchas gracias por notificarnos que no podrás asistir. Agradecemos muchisimo que te hayas tomado el tiempo de responder el formulario para ayudarnos con la organización. Aun asi, si cambias de parecer o cualquier cosa surge, avisanos y llena nuevamente el formulario. Saludos: Amir y Karen';
+  }
+  if (!c.asistira || c.asistira.length === 0) {
+    c.asistira = [
+      { id: mkId(), label: 'Sí', color: '#3DAB7A' },
+      { id: mkId(), label: 'No', color: '#E55B5B' },
+    ];
+  }
+  c.asistira.forEach(opt => {
+    const key = `confirmMsg_${opt.id}`;
+    if (!c[key]) {
+      if (opt.label === 'Sí' && c.confirmMsgSi) c[key] = c.confirmMsgSi;
+      else if (opt.label === 'No' && c.confirmMsgNo) c[key] = c.confirmMsgNo;
+      else if (opt.label === 'No estoy seguro/a' && c.confirmMsgNoSeguro) c[key] = c.confirmMsgNoSeguro;
+    }
+  });
+  return c;
+}
+
 export default function App() {
   const [view, setView] = useState('landing');
-  const [cfg, setCfg] = useState<Config | null>(null);
+  const [cfg, setCfg] = useState<Config>(DEF_CFG);
   const [regs, setRegs] = useState<Registration[]>([]);
   const [agendamientos, setAgendamientos] = useState<Agendamiento[]>([]);
-  const [ready, setReady] = useState(false);
   const [authed, setAuthed] = useState(false);
 
   useEffect(() => {
-    (async () => {
-      const raw = await getCfg(DEF_CFG);
-      const c: Config = { ...DEF_CFG, ...raw } as Config;
-
-      if (!c.confirmMsgNo) {
-        c.confirmMsgNo = '{{Nombre}}, Muchas gracias por notificarnos que no podrás asistir. Agradecemos muchisimo que te hayas tomado el tiempo de responder el formulario para ayudarnos con la organización. Aun asi, si cambias de parecer o cualquier cosa surge, avisanos y llena nuevamente el formulario. Saludos: Amir y Karen';
-      }
-      if (!c.asistira || c.asistira.length === 0) {
-        c.asistira = [
-          { id: mkId(), label: 'Sí', color: '#3DAB7A' },
-          { id: mkId(), label: 'No', color: '#E55B5B' },
-        ];
-      }
-      // Migrate old per-label messages to per-id keys
-      c.asistira.forEach(opt => {
-        const key = `confirmMsg_${opt.id}`;
-        if (!c[key]) {
-          if (opt.label === 'Sí' && c.confirmMsgSi) c[key] = c.confirmMsgSi;
-          else if (opt.label === 'No' && c.confirmMsgNo) c[key] = c.confirmMsgNo;
-          else if (opt.label === 'No estoy seguro/a' && c.confirmMsgNoSeguro) c[key] = c.confirmMsgNoSeguro;
-        }
-      });
-
-      setCfg(c);
-      setReady(true);
-    })();
-
     const unsub = onRegsSnapshot(docs => setRegs(docs as Registration[]));
-    const unsubCfg = onCfgSnapshot(c => setCfg({ ...DEF_CFG, ...c } as Config));
+    const unsubCfg = onCfgSnapshot(c => setCfg(migrateCfg(c as Config)));
 
     let unsubAg: (() => void) | null = null;
     const unsubAuth = fbOnAuthChanged(user => {
@@ -100,16 +94,6 @@ export default function App() {
     window.location.hash = v === 'form' ? 'form' : v === 'admin' ? 'admin' : '';
     setView(v);
   };
-
-  if (!ready || !cfg) return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', fontFamily: 'Plus Jakarta Sans,sans-serif', color: '#8880AA', background: '#FAF8FF' }}>
-      <div style={{ textAlign: 'center' }}>
-        <div style={{ fontSize: 36, marginBottom: 12 }}>🎊</div>
-        <p>Cargando...</p>
-        <p style={{ fontSize: 12, marginTop: 8, color: '#C4BEDB' }}>Conectando con Firebase...</p>
-      </div>
-    </div>
-  );
 
   const giftCounts: GiftCounts = {};
   regs.forEach(r => { if (r.regalo) giftCounts[r.regalo] = (giftCounts[r.regalo] || 0) + 1; });
