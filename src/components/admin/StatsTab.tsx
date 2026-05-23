@@ -152,6 +152,7 @@ export default function StatsTab({ regs, cfg, giftCounts: _giftCounts, setModal,
   const [searchAsist, setSearchAsist] = useState('');
   const [confirmDel, setConfirmDel] = useState<string | null>(null);
   const [asistTab, setAsistTab] = useState<'general' | 'asistencia'>('general');
+  const [sort, setSort] = useState<'ts_asc' | 'ts_desc' | 'az'>('ts_asc');
 
   useEffect(() => {
     if (!highlightedReg) return;
@@ -173,6 +174,21 @@ export default function StatsTab({ regs, cfg, giftCounts: _giftCounts, setModal,
   ];
 
   const subTabs = [{ id: 'general', label: '📋 Lista general' }, { id: 'asistencia', label: '✅ Confirmación de asistencia' }];
+
+  const sortRegs = (arr: Registration[]) => {
+    const s = [...arr];
+    if (sort === 'az') s.sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es'));
+    else if (sort === 'ts_desc') s.sort((a, b) => new Date(b.ts ?? 0).getTime() - new Date(a.ts ?? 0).getTime());
+    else s.sort((a, b) => new Date(a.ts ?? 0).getTime() - new Date(b.ts ?? 0).getTime());
+    return s;
+  };
+
+  const sortBtn = (active: boolean) => ({
+    padding: '9px 14px', borderRadius: 10, border: `1.5px solid ${active ? apc : '#E4DFF5'}`,
+    background: active ? `${apc}15` : '#FFF', color: active ? apc : '#9B96B8',
+    fontFamily: 'Plus Jakarta Sans,sans-serif', fontSize: 12, fontWeight: 700,
+    cursor: 'pointer', whiteSpace: 'nowrap' as const,
+  });
 
   const onView = (r: Registration) => setModal({ type: 'viewConfirm', data: r });
   const onEdit = (r: Registration) => setModal({ type: 'editReg', data: r });
@@ -217,11 +233,19 @@ export default function StatsTab({ regs, cfg, giftCounts: _giftCounts, setModal,
             </div>
           </div>
           <div style={{ position: 'sticky', top: 0, zIndex: 10, background: '#FFF', paddingBottom: 10, marginBottom: 4 }}>
-            <input value={searchGeneral} onChange={e => setSearchGeneral(e.target.value)} placeholder="🔍 Buscar por nombre o correo..." style={{ ...inp() }} />
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <div style={{ flex: 1 }}>
+                <input value={searchGeneral} onChange={e => setSearchGeneral(e.target.value)} placeholder="🔍 Buscar por nombre o correo..." style={inp()} />
+              </div>
+              <button onClick={() => setSort(s => s === 'az' ? 'ts_asc' : 'az')} style={sortBtn(sort === 'az')}>A → Z</button>
+              <button onClick={() => setSort(s => s === 'ts_desc' ? 'ts_asc' : 'ts_desc')} style={sortBtn(sort === 'ts_desc')}>
+                {sort === 'ts_desc' ? '↓ Reciente' : '↑ Antiguo'}
+              </button>
+            </div>
           </div>
           {regs.length === 0
             ? <p style={{ fontFamily: 'Plus Jakarta Sans,sans-serif', color: '#C4BEDB', textAlign: 'center', padding: '40px 0' }}>Aún no hay registros</p>
-            : <TableWrapper rows={regs.filter(r => (r.nombre || '').toLowerCase().includes(searchGeneral.toLowerCase()) || (r.email || '').toLowerCase().includes(searchGeneral.toLowerCase()))} showMove={false} apc={apc} highlightedReg={highlightedReg} onView={onView} onEdit={onEdit} onMove={onMove} onDelete={onDelete} />
+            : <TableWrapper rows={sortRegs(regs).filter(r => (r.nombre || '').toLowerCase().includes(searchGeneral.toLowerCase()) || (r.email || '').toLowerCase().includes(searchGeneral.toLowerCase()))} showMove={false} apc={apc} highlightedReg={highlightedReg} onView={onView} onEdit={onEdit} onMove={onMove} onDelete={onDelete} />
           }
         </div>
       )}
@@ -247,11 +271,11 @@ export default function StatsTab({ regs, cfg, giftCounts: _giftCounts, setModal,
             const q = searchAsist.toLowerCase();
             const filterRegs = (arr: Registration[]) => q ? arr.filter(r => (r.nombre || '').toLowerCase().includes(q) || (r.email || '').toLowerCase().includes(q)) : arr;
             const getOpt = (r: Registration) => cfg.asistira.find(a => a.id === r.asistiraId || (a.label.trim() === (r.asistiraLabel || '').trim()));
-            const huerfanos = filterRegs(regs.filter(r => !getOpt(r)));
+            const huerfanos = filterRegs(sortRegs(regs).filter(r => !getOpt(r)));
             return (
               <>
                 {cfg.asistira.map(opt => {
-                  const filtered = filterRegs(regs.filter(r => r.asistiraId ? r.asistiraId === opt.id : (r.asistiraLabel || '').trim() === opt.label.trim()));
+                  const filtered = filterRegs(sortRegs(regs).filter(r => r.asistiraId ? r.asistiraId === opt.id : (r.asistiraLabel || '').trim() === opt.label.trim()));
                   return (
                     <div key={opt.id} style={{ ...cardSt(), marginBottom: 16 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>

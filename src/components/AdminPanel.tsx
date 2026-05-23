@@ -5,7 +5,6 @@ import GiftsTab from './admin/GiftsTab';
 import OptionsTab from './admin/OptionsTab';
 import DesignTab from './admin/DesignTab';
 import ConfigTab from './admin/ConfigTab';
-import SyncRegsBtn from './admin/SyncRegsBtn';
 import NotifPanel from './NotifPanel';
 import UnsavedAlert from './UnsavedAlert';
 import ConfirmScreen from './ConfirmScreen';
@@ -225,7 +224,6 @@ export default function AdminPanel({ cfg, regs, giftCounts, saveCfg, nav, delete
           </div>
           <div style={{ margin: '18px 28px 0', height: '1px', background: `linear-gradient(to right,${apc}30,transparent)` }} />
           <div className="adm-content">
-            {tab === 'registros' && <SyncRegsBtn regs={regs} cfg={cfg} apc={apc} />}
             <div key={tab} className="anim-fadeinup" style={{ animationDuration: '.28s' }}>
               {tab === 'registros' && <StatsTab regs={regs} cfg={cfg} giftCounts={giftCounts} setModal={setModal} deleteReg={deleteReg} updateReg={updateReg} apc={apc} highlightedReg={highlightedReg} />}
               {tab === 'regalos' && <GiftsTab cfg={cfg} saveCfg={saveCfg} giftCounts={giftCounts} apc={apc} setTabDirty={setTabDirty} />}
