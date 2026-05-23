@@ -41,17 +41,21 @@ export default function App() {
   const [authed, setAuthed] = useState(false);
 
   useEffect(() => {
-    const unsub = onRegsSnapshot(docs => setRegs(docs as Registration[]));
     const unsubCfg = onCfgSnapshot(c => setCfg(migrateCfg(c as Config)));
 
+    let unsubRegs: (() => void) | null = null;
     let unsubAg: (() => void) | null = null;
     const unsubAuth = fbOnAuthChanged(user => {
       setAuthed(!!user);
       if (user) {
+        if (unsubRegs) unsubRegs();
+        unsubRegs = onRegsSnapshot(docs => setRegs(docs as Registration[]));
         if (unsubAg) unsubAg();
         unsubAg = onAgendamientosSnapshot(docs => setAgendamientos(docs as Agendamiento[]));
       } else {
+        if (unsubRegs) { unsubRegs(); unsubRegs = null; }
         if (unsubAg) { unsubAg(); unsubAg = null; }
+        setRegs([]);
         setAgendamientos([]);
         setView(v => v === 'admin' ? 'landing' : v);
       }
@@ -68,8 +72,8 @@ export default function App() {
 
     return () => {
       window.removeEventListener('hashchange', onHash);
-      unsub();
       unsubCfg();
+      if (unsubRegs) unsubRegs();
       if (unsubAg) unsubAg();
       unsubAuth();
     };
