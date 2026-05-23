@@ -20,7 +20,6 @@ export default function RespuestasModal({ regs, cfg, onClose }: Props) {
                     <span style={{ fontFamily: 'Plus Jakarta Sans,sans-serif', fontSize: 15, fontWeight: 800, color: '#1A1535' }}>{r.nombre}</span>
                     <span style={{ padding: '4px 12px', borderRadius: 20, fontSize: 12, fontWeight: 700, background: (r.asistiraColor ?? '#888') + '18', color: r.asistiraColor ?? '#888' }}>Asistirá: {r.asistiraLabel ?? '—'}</span>
                   </div>
-                  {r.tipoLabel && <div style={{ fontFamily: 'Plus Jakarta Sans,sans-serif', fontSize: 12, color: '#8880AA', marginBottom: 2 }}>🎁 {r.tipoLabel}{r.regaloNombre ? ` · ${r.regaloNombre}` : ''}</div>}
                   <div style={{ fontFamily: 'Plus Jakarta Sans,sans-serif', fontSize: 11, color: '#C4BEDB' }}>{r.ts ? new Date(r.ts).toLocaleDateString('es', { day: '2-digit', month: 'short', year: 'numeric' }) : ''}</div>
                 </div>
               ))}
