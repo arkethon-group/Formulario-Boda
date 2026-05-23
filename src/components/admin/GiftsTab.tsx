@@ -4,6 +4,41 @@ import { ghostBtn, cardSt, inp, lbl } from '../../lib/styles';
 import { mkId } from '../../lib/constants';
 import type { Config, GiftCounts } from '../../lib/types';
 
+interface GiftRowProps {
+  g: { id: string; name: string; qty: number };
+  used: number; exh: boolean; isMobile: boolean; apc: string;
+  onNameChange: (id: string, v: string) => void;
+  onQtyChange: (id: string, v: string) => void;
+  onEdit: (id: string, name: string) => void;
+  onDelete: (id: string) => void;
+}
+
+function GiftRow({ g, used, exh, isMobile, apc, onNameChange, onQtyChange, onEdit, onDelete }: GiftRowProps) {
+  const [hov, setHov] = useState(false);
+  return (
+    <div
+      onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
+      style={{
+        display: 'flex', alignItems: 'center', gap: 10, padding: '10px 13px',
+        background: exh ? '#FFF5F5' : hov ? `${apc}0D` : '#FDFBFF',
+        borderRadius: 11,
+        border: `1px solid ${exh ? '#F8D7D7' : hov ? `${apc}35` : '#EDE9F8'}`,
+        boxShadow: hov && !exh ? `0 4px 16px ${apc}20` : '0 2px 8px rgba(123,108,246,.04)',
+        transform: hov && !exh ? 'scale(1.012) translateY(-1px)' : 'scale(1) translateY(0)',
+        transition: 'background .18s ease, box-shadow .18s ease, border-color .18s ease, transform .18s ease',
+        cursor: 'default',
+      }}>
+      {isMobile
+        ? <span onClick={() => onEdit(g.id, g.name)} style={{ flex: 1, fontFamily: 'Plus Jakarta Sans,sans-serif', fontSize: 14, fontWeight: 600, color: '#1A1535', cursor: 'pointer' }}>{g.name}</span>
+        : <DraftInput value={g.name} onChange={v => onNameChange(g.id, v)} style={{ flex: 1, border: 'none', background: 'transparent', fontFamily: 'Plus Jakarta Sans,sans-serif', fontSize: 14, fontWeight: 600, color: '#1A1535', outline: 'none' }} />
+      }
+      <span style={{ fontFamily: 'Plus Jakarta Sans,sans-serif', fontSize: 12, fontWeight: 800, color: used > 0 ? (exh ? '#E55B5B' : '#3DAB7A') : '#C4BEDB', minWidth: 42, textAlign: 'right' }}>{used}/{g.qty}</span>
+      <input type="text" inputMode="numeric" pattern="[0-9]*" value={g.qty} onChange={e => { const v = e.target.value.replace(/[^0-9]/g, ''); onQtyChange(g.id, v === '' ? '0' : v); }} style={{ width: 52, padding: '6px 8px', textAlign: 'center', border: '1.5px solid #E4DFF5', borderRadius: 8, fontFamily: 'Plus Jakarta Sans,sans-serif', fontSize: 14, fontWeight: 700, outline: 'none' }} />
+      <button onClick={() => onDelete(g.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#E55B5B', fontSize: 16, flexShrink: 0 }}>✕</button>
+    </div>
+  );
+}
+
 interface Props { cfg: Config; saveCfg: (c: Config) => void; giftCounts: GiftCounts; apc: string; setTabDirty?: (d: boolean) => void; }
 
 export default function GiftsTab({ cfg, saveCfg, giftCounts, apc }: Props) {
@@ -101,15 +136,10 @@ export default function GiftsTab({ cfg, saveCfg, giftCounts, apc }: Props) {
           const used = giftCounts[g.id] || 0;
           const exh = used >= g.qty && g.qty > 0;
           return (
-            <div key={g.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 13px', background: exh ? '#FFF5F5' : '#FDFBFF', borderRadius: 11, border: `1px solid ${exh ? '#F8D7D7' : '#EDE9F8'}`, cursor: 'default' }}>
-              {isMobile
-                ? <span onClick={() => setEditModal({ id: g.id, name: g.name })} style={{ flex: 1, fontFamily: 'Plus Jakarta Sans,sans-serif', fontSize: 14, fontWeight: 600, color: '#1A1535', cursor: 'pointer' }}>{g.name}</span>
-                : <DraftInput value={g.name} onChange={v => upName(g.id, v)} style={{ flex: 1, border: 'none', background: 'transparent', fontFamily: 'Plus Jakarta Sans,sans-serif', fontSize: 14, fontWeight: 600, color: '#1A1535', outline: 'none' }} />
-              }
-              <span style={{ fontFamily: 'Plus Jakarta Sans,sans-serif', fontSize: 12, fontWeight: 800, color: used > 0 ? (exh ? '#E55B5B' : '#3DAB7A') : '#C4BEDB', minWidth: 42, textAlign: 'right' }}>{used}/{g.qty}</span>
-              <input type="text" inputMode="numeric" pattern="[0-9]*" value={g.qty} onChange={e => { const v = e.target.value.replace(/[^0-9]/g, ''); upQty(g.id, v === '' ? '0' : v); }} style={{ width: 52, padding: '6px 8px', textAlign: 'center', border: '1.5px solid #E4DFF5', borderRadius: 8, fontFamily: 'Plus Jakarta Sans,sans-serif', fontSize: 14, fontWeight: 700, outline: 'none' }} />
-              <button onClick={() => setConfirmDel(g.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#E55B5B', fontSize: 16, flexShrink: 0 }}>✕</button>
-            </div>
+            <GiftRow key={g.id} g={g} used={used} exh={exh} isMobile={isMobile} apc={apc}
+              onNameChange={upName} onQtyChange={upQty}
+              onEdit={(id, name) => setEditModal({ id, name })}
+              onDelete={setConfirmDel} />
           );
         })}
         {filtered.length === 0 && <p style={{ fontFamily: 'Plus Jakarta Sans,sans-serif', color: '#C4BEDB', textAlign: 'center', padding: '20px 0' }}>No se encontraron resultados</p>}
