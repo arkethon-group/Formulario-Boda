@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import Dropdown from './Dropdown';
 import ConfirmScreen from './ConfirmScreen';
-import RespuestasModal from './RespuestasModal';
+
 import { sendConfirmEmail } from '../lib/email';
 import { addRegClaimingGift } from '../lib/firebase';
 import { validateName, validateEmail } from '../lib/sanitize';
@@ -12,12 +12,11 @@ interface Props {
   cfg: Config;
   giftCounts: GiftCounts;
   addReg: (r: Omit<Registration, 'id'>) => Promise<Registration>;
-  regs: Registration[];
 }
 
 const SUBMIT_COOLDOWN_MS = 5000;
 
-export default function GuestForm({ cfg, giftCounts, addReg, regs }: Props) {
+export default function GuestForm({ cfg, giftCounts, addReg }: Props) {
   const [nombre, setNombre] = useState('');
   const [nameErr, setNameErr] = useState('');
   const [email, setEmail] = useState('');
@@ -29,7 +28,6 @@ export default function GuestForm({ cfg, giftCounts, addReg, regs }: Props) {
   const [doneReg, setDoneReg] = useState<Registration | null>(null);
   const [sending, setSending] = useState(false);
   const [sendErr, setSendErr] = useState('');
-  const [showResp, setShowResp] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [lastSubmit, setLastSubmit] = useState(0);
 
@@ -153,12 +151,9 @@ export default function GuestForm({ cfg, giftCounts, addReg, regs }: Props) {
           <button onClick={() => { if (canSend && !sending) setShowConfirm(true); }} disabled={!canSend || sending} style={{ background: canSend ? `linear-gradient(135deg, ${pc}, ${cfg.accentColor})` : '#EDE9F8', color: canSend ? (cfg.formBtnTextColor ?? '#FFF') : '#C4BEDB', border: 'none', padding: '17px 24px', borderRadius: 14, width: '100%', fontFamily: 'Plus Jakarta Sans,sans-serif', fontSize: 16, fontWeight: 800, cursor: canSend ? 'pointer' : 'not-allowed', marginTop: 4, boxShadow: canSend ? `0 6px 20px ${pc}35` : 'none' }}>
             {sending ? 'Enviando...' : 'Enviar Registro'}
           </button>
-          <button onClick={() => setShowResp(true)} style={{ background: 'transparent', border: '1.5px solid #E4DFF5', color: '#8880AA', padding: 11, borderRadius: 12, fontFamily: 'Plus Jakarta Sans,sans-serif', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
-            👀 Ver respuestas de otros ({regs.length})
-          </button>
         </div>
       </div>
-      {showResp && <RespuestasModal regs={regs} cfg={cfg} onClose={() => setShowResp(false)} />}
+
 
       {showConfirm && (() => {
         const ao = cfg.asistira.find(a => a.id === asistira);

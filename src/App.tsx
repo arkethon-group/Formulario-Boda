@@ -110,7 +110,7 @@ export default function App() {
     <>
       <style>{`*{box-sizing:border-box;margin:0;padding:0;}html,body{background:${cfg.bgColor};min-height:100vh;}input:focus,textarea:focus{border-color:${cfg.primaryColor}!important;box-shadow:0 0 0 3px ${cfg.primaryColor}18!important;}`}</style>
       {view === 'landing' && <Landing cfg={cfg} nav={nav} regs={regs} />}
-      {view === 'form' && <GuestForm cfg={cfg} giftCounts={giftCounts} addReg={addReg} regs={regs} />}
+      {view === 'form' && <GuestForm cfg={cfg} giftCounts={giftCounts} addReg={addReg} />}
       {view === 'admin' && authed && (
         <Suspense fallback={fallback}>
           <AdminPanel cfg={cfg} regs={regs} giftCounts={giftCounts} saveCfg={saveCfg} nav={nav} deleteReg={deleteReg} updateReg={updateReg} agendamientos={agendamientos} />
