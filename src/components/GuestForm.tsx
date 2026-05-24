@@ -25,6 +25,7 @@ export default function GuestForm({ cfg, giftCounts, addReg, regs }: Props) {
   const [asistira, setAsistira] = useState('');
   const [tipo, setTipo] = useState('');
   const [regalo, setRegalo] = useState('');
+  const [regaloOtro, setRegaloOtro] = useState('');
   const [doneReg, setDoneReg] = useState<Registration | null>(null);
   const [sending, setSending] = useState(false);
   const [sendErr, setSendErr] = useState('');
@@ -41,10 +42,11 @@ export default function GuestForm({ cfg, giftCounts, addReg, regs }: Props) {
   });
   const giftOpts = [
     ...rawGiftOpts.filter(g => !g.exhausted).sort((a, b) => (a.qty - a.available) - (b.qty - b.available)),
+    { id: '__otro__', label: 'Otro:', color: '#8880AA', exhausted: false },
     ...rawGiftOpts.filter(g => g.exhausted),
   ];
 
-  const canSend = nombre.trim() && !nameErr && email.trim() && !emailErr && asistira && tipo && (!showGift || regalo);
+  const canSend = nombre.trim() && !nameErr && email.trim() && !emailErr && asistira && tipo && (!showGift || regalo) && (regalo !== '__otro__' || regaloOtro.trim());
 
   const chkName = (v: string) => { setNombre(v); setNameErr(validateName(v)); };
   const chkEmail = (v: string) => { setEmail(v); setEmailErr(validateEmail(v)); };
@@ -59,6 +61,7 @@ export default function GuestForm({ cfg, giftCounts, addReg, regs }: Props) {
     const ao = cfg.asistira.find(a => a.id === asistira);
     const to = cfg.tipoRegalo.find(t => t.id === tipo);
     const go = cfg.gifts.find(g => g.id === regalo);
+    const isOtro = regalo === '__otro__';
     const reg: Omit<Registration, 'id'> = {
       nombre: nombre.trim(),
       email: email.trim().toLowerCase(),
@@ -68,14 +71,14 @@ export default function GuestForm({ cfg, giftCounts, addReg, regs }: Props) {
       tipoLabel: to?.label,
       tipoColor: to?.color,
       tipoId: to?.id,
-      regalo: showGift ? regalo : null,
-      regaloNombre: showGift ? go?.name : null,
+      regalo: showGift && !isOtro ? regalo : null,
+      regaloNombre: showGift ? (isOtro ? regaloOtro.trim() : go?.name) : null,
       ts: new Date().toISOString(),
     };
 
     try {
       let saved: Registration;
-      if (showGift && regalo && go) {
+      if (showGift && !isOtro && regalo && go) {
         saved = await addRegClaimingGift(reg, regalo, go.qty);
       } else {
         saved = await addReg(reg);
@@ -100,7 +103,7 @@ export default function GuestForm({ cfg, giftCounts, addReg, regs }: Props) {
 
   if (doneReg) return (
     <ConfirmScreen reg={doneReg} cfg={cfg} isModal={false}
-      onNew={() => { setDoneReg(null); setNombre(''); setEmail(''); setNameErr(''); setEmailErr(''); setAsistira(''); setTipo(''); setRegalo(''); }} />
+      onNew={() => { setDoneReg(null); setNombre(''); setEmail(''); setNameErr(''); setEmailErr(''); setAsistira(''); setTipo(''); setRegalo(''); setRegaloOtro(''); }} />
   );
 
   const pc = cfg.primaryColor, bc = cfg.formBorderColor ?? '#E4DFF5';
@@ -134,7 +137,16 @@ export default function GuestForm({ cfg, giftCounts, addReg, regs }: Props) {
           {showGift && (
             <div>
               <label style={lbl(cfg.formLabelColor ?? '#9B96B8')}>Regalo</label>
-              <Dropdown options={giftOpts} value={regalo} onChange={setRegalo} primaryColor={pc} showQty />
+              <Dropdown options={giftOpts} value={regalo} onChange={v => { setRegalo(v); if (v !== '__otro__') setRegaloOtro(''); }} primaryColor={pc} showQty />
+              {regalo === '__otro__' && (
+                <input
+                  autoFocus
+                  value={regaloOtro}
+                  onChange={e => setRegaloOtro(e.target.value)}
+                  placeholder="Escribe el nombre del regalo"
+                  style={{ ...inp(bc), color: cfg.formInputColor ?? '#1A1535', marginTop: 10 }}
+                />
+              )}
             </div>
           )}
           {sendErr && <p style={{ color: '#E55B5B', fontSize: 13, fontFamily: 'Plus Jakarta Sans,sans-serif', fontWeight: 600, textAlign: 'center', padding: '10px 0' }}>{sendErr}</p>}
@@ -152,12 +164,13 @@ export default function GuestForm({ cfg, giftCounts, addReg, regs }: Props) {
         const ao = cfg.asistira.find(a => a.id === asistira);
         const to = cfg.tipoRegalo.find(t => t.id === tipo);
         const go = cfg.gifts.find(g => g.id === regalo);
+        const regaloDisplay = regalo === '__otro__' ? regaloOtro.trim() : go?.name;
         const rows = [
           { label: 'Nombre', value: nombre.trim() },
           { label: 'Correo', value: email.trim() },
           { label: '¿Asistirá?', value: ao?.label ?? '—', color: ao?.color },
           { label: 'Tipo de regalo', value: to?.label ?? '—', color: to?.color },
-          ...(showGift && go ? [{ label: 'Regalo escogido', value: go.name }] : []),
+          ...(showGift && regaloDisplay ? [{ label: 'Regalo escogido', value: regaloDisplay }] : []),
         ];
         return (
           <div onClick={() => setShowConfirm(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(26,21,53,.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: 20, animation: 'fadeIn .18s ease' }}>
